@@ -223,11 +223,15 @@ async function doSearch(){
         year:m.published&&m.published.prop&&m.published.prop.from?m.published.prop.from.year||'':'',syn:m.synopsis||'',
         img:m.images&&m.images.jpg?(m.images.jpg.large_image_url||m.images.jpg.image_url||''):'',type:'Mangá'}));
     }else{
-      const j=await (await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&q='+encodeURIComponent(q))).json();
+      let j={};try{j=await (await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&q='+encodeURIComponent(q))).json()}catch(x){}
       items=(j.items||[]).map(({volumeInfo:v})=>({title:(v.title||'')+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),
         year:(v.publishedDate||'').slice(0,4),syn:v.description||'',
         img:v.imageLinks?(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail||'').replace('http://','https://').replace('&edge=curl',''):'',
         type:/comic|graphic/i.test((v.categories||[]).join(' '))?'HQ':'Livro'}));
+      if(!items.length){
+        const o=await (await fetch('https://openlibrary.org/search.json?limit=8&fields=title,author_name,first_publish_year,cover_i&q='+encodeURIComponent(q))).json();
+        items=(o.docs||[]).map(d=>({title:d.title||'',author:(d.author_name||[]).join(', '),year:d.first_publish_year||'',syn:'',img:d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-L.jpg':'',type:'Livro'}));
+      }
     }
     results=items;
     $('res').innerHTML=items.length?items.map((r,i)=>`<button type="button" data-i="${i}"><div class="rc" style="${r.img?'background-image:'+cssUrl(r.img):''}"></div><small><b>${esc(r.title)}</b></small><small class="hint">${esc(r.author)}</small></button>`).join('')
