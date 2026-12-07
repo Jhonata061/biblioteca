@@ -71,7 +71,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <body>
 <div class="wrap">
   <div class="top">
-    <div><h1>Minha Biblioteca</h1><p class="sub">Tudo o que você leu, quer ler e está lendo.</p></div>
+    <div><h1>Minha Biblioteca</h1><p class="sub">Tudo o que você leu, quer ler e está lendo. (v3)</p></div>
     <div><button class="link" id="exp">Exportar backup</button><button class="link" id="imp">Importar</button><input type="file" id="impf" accept="application/json" hidden></div>
   </div>
   <div class="stats" id="stats"></div>
@@ -214,7 +214,7 @@ $('sq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doSearch()}};
 $('go').onclick=doSearch;
 async function doSearch(){
   const q=$('sq').value.trim();if(!q)return;
-  $('res').innerHTML='<p class="hint">Buscando…</p>';
+  $('res').innerHTML='<p class="hint">Buscando…</p>';window._dbg='';
   try{
     let items;
     if($('src').value==='manga'){
@@ -223,7 +223,7 @@ async function doSearch(){
         year:m.published&&m.published.prop&&m.published.prop.from?m.published.prop.from.year||'':'',syn:m.synopsis||'',
         img:m.images&&m.images.jpg?(m.images.jpg.large_image_url||m.images.jpg.image_url||''):'',type:'Mangá'}));
     }else{
-      let j={};try{j=await (await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&q='+encodeURIComponent(q))).json()}catch(x){}
+      let j={};try{j=await (await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&q='+encodeURIComponent(q))).json();if(j.error)window._dbg='Google Books respondeu: '+(j.error.message||j.error.code)}catch(x){window._dbg='Google Books não respondeu ('+x.message+')'}
       items=(j.items||[]).map(({volumeInfo:v})=>({title:(v.title||'')+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),
         year:(v.publishedDate||'').slice(0,4),syn:v.description||'',
         img:v.imageLinks?(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail||'').replace('http://','https://').replace('&edge=curl',''):'',
@@ -235,7 +235,7 @@ async function doSearch(){
     }
     results=items;
     $('res').innerHTML=items.length?items.map((r,i)=>`<button type="button" data-i="${i}"><div class="rc" style="${r.img?'background-image:'+cssUrl(r.img):''}"></div><small><b>${esc(r.title)}</b></small><small class="hint">${esc(r.author)}</small></button>`).join('')
-      :'<p class="hint">Nada encontrado. Tente outro título.</p>';
+      :'<p class="hint">Nada encontrado. Tente outro título.'+(window._dbg?'<br>'+esc(window._dbg):'')+'</p>';
   }catch(e){$('res').innerHTML='<p class="hint">Não foi possível buscar agora. Verifique a conexão e tente de novo.</p>'}
 }
 $('res').onclick=async e=>{
